@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pen Roulette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--plum:#2A1530;--deep:#1B0C20;--ink:#1A1020;--cream:#FFF6E8;--pink:#FF4F6D;--lime:#C9F53B;--cyan:#2EE6D6;--yellow:#FFC93C;--disp:'Fredoka','Arial Rounded MT Bold','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;color:var(--cream);font:600 16px/1.45 'Nunito','Segoe UI',system-ui,sans-serif;overflow-x:clip;
+ background:var(--deep) repeating-conic-gradient(from 0deg at 50% 38%,var(--plum) 0 6.43deg,var(--deep) 6.43deg 12.86deg) fixed}
+button,select,input{font:inherit}
+button{cursor:pointer}
+#app{max-width:760px;margin:0 auto;padding:12px 16px 40px}
+h1,h2,.disp{font-family:var(--disp);font-weight:700;line-height:1.05;margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.icon{width:44px;height:44px;border-radius:50%;border:2px solid var(--cream);background:transparent;color:var(--cream);font:700 20px var(--disp)}
+.icon:hover{background:#ffffff1a}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:2px solid var(--ink);border-radius:999px;font:700 15px var(--disp);color:var(--ink);background:var(--lime);white-space:nowrap}
+.draft{display:inline-block;font:700 11px var(--disp);color:var(--ink);background:var(--yellow);border:1.5px solid var(--ink);border-radius:6px;padding:1px 6px;transform:rotate(-4deg);flex:none}
+.btn{display:block;width:100%;min-height:52px;padding:10px 18px;border:3px solid var(--ink);border-radius:18px;background:var(--pink);color:var(--ink);font:700 22px var(--disp);box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.sm{font-size:18px;min-height:46px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.card{background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:22px;padding:18px;box-shadow:0 6px 0 #0007}
+.stack{display:grid;gap:16px}
+.center{text-align:center}
+.kicker{font:700 14px var(--disp);letter-spacing:.02em}
+.title{font-size:clamp(28px,5vw,40px);color:var(--cream);text-align:center}
+.muted{opacity:.75;font-weight:600}
+.small{font-size:13px}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+/* lives */
+.lives{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:thin}
+.life{flex:none;display:grid;gap:4px;justify-items:center;padding:6px 10px;border-radius:14px;background:#0006;border:2px solid transparent;min-width:76px}
+.life.on{border-color:var(--lime);background:#c9f53b22}
+.life.out{opacity:.4}
+.life b{font:600 14px var(--disp);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fing{display:flex;gap:3px;align-items:flex-end}
+.fing i{display:block;width:8px;border-radius:5px 5px 2px 2px;border:1.5px solid var(--ink);background:var(--lime)}
+.fing i.down{background:#ffffff22;border-color:#ffffff33}
+/* wheel */
+.wheelbox{position:relative;width:min(100%,560px,72vh);aspect-ratio:1;margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wheelbox svg{position:absolute;inset:12%;width:76%;height:76%;overflow:visible}
+.pen{transition:none;will-change:transform;pointer-events:none}
+.pen.go{transition:transform 4.2s cubic-bezier(.12,.8,.25,1)}
+.seglabel{font:700 7.6px var(--disp);letter-spacing:.02em}
+/* setup */
+.seat{display:flex;gap:10px;align-items:center}
+.seat .n{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:700 16px var(--disp)}
+.seat input{flex:1;height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font-size:17px;font-weight:700}
+.x{flex:none;width:44px;height:44px;border:0;background:transparent;font:700 22px var(--disp);color:#1a102099;border-radius:50%}
+.x:hover{background:#1a10200f}
+.stepper{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.step{width:54px;height:54px;border-radius:50%;border:2.5px solid var(--ink);background:var(--lime);color:var(--ink);font:700 28px/1 var(--disp)}
+.step:disabled{background:#1a102022;cursor:not-allowed}
+.big{font:700 54px/1 var(--disp)}
+.logo{text-align:center;padding-top:8px}
+.logo h1{font-size:clamp(54px,12vw,86px);line-height:.9;text-shadow:4px 5px 0 var(--pink)}
+/* challenges */
+.chal{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;width:100%;text-align:left;padding:14px;border:2px solid var(--ink);border-radius:14px;background:var(--cream);color:var(--ink);font-weight:800;font-size:17px}
+.chal:hover{background:#fff;transform:translateX(2px)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+.tabs button{flex:none;border:2px solid var(--ink);border-radius:999px;padding:6px 12px;min-height:40px;font:700 14px var(--disp);background:var(--ink);color:var(--cream)}
+.ctext{font:700 clamp(22px,4vw,28px)/1.15 var(--disp);margin:10px 0}
+.bubble{padding:6px 14px;border:2px solid var(--ink);border-radius:999px;color:var(--ink);font-weight:900;width:fit-content;max-width:90%}
+.stamp{display:inline-block;font:700 clamp(30px,6vw,44px) var(--disp);color:var(--cream);background:var(--pink);border:3px solid var(--ink);padding:10px 26px;border-radius:14px;transform:rotate(-5deg);text-shadow:2px 3px 0 var(--ink);box-shadow:0 6px 0 var(--ink);cursor:pointer}
+.stamp:active{transform:rotate(-5deg) translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.timer{position:relative;width:190px;height:190px;margin:0 auto}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer .num{position:absolute;inset:0;display:grid;place-items:center;font:700 64px var(--disp)}
+select{height:44px;border:2px solid var(--ink);border-radius:999px;padding:0 14px;background:var(--pink);color:var(--ink);font:700 17px var(--disp)}
+.banner{background:var(--yellow);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:12px;font-weight:900;text-align:center;position:relative}
+.banner .draft{position:absolute;right:-4px;top:-10px}
+.res h2{font-size:clamp(34px,7vw,52px);text-shadow:3px 4px 0 var(--pink);text-align:center;padding-top:20px}
+.winner{font-size:clamp(48px,12vw,84px);text-shadow:4px 5px 0 var(--pink);text-align:center;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+/* overlay */
+.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:10}
+.ov .card{max-width:560px;width:100%;max-height:88vh;overflow:auto}
+.ov h3{font:700 18px var(--disp);margin:14px 0 2px}
+.ov p{margin:2px 0 6px;font-weight:600}
+@media (prefers-reduced-motion:reduce){.pen.go{transition-duration:.6s}.winner{animation:none}}
+.seatchip{position:absolute;transform:translate(-50%,-50%);padding:3px 9px;border-radius:999px;border:2px solid var(--ink);background:var(--cream);color:var(--ink);font:700 13px var(--disp);max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;transition:background .3s,transform .3s}
+.seatchip.sp{background:var(--lime)}
+.seatchip.rv{background:var(--pink);color:var(--cream);transform:translate(-50%,-50%) scale(1.18)}
+.seatchip.out{opacity:.35;text-decoration:line-through}
+.note{background:#0007;border:2px dashed #ffffff55;border-radius:14px;padding:12px 14px;font-weight:700}
+.wait{text-align:center;font:600 18px var(--disp);color:var(--yellow);padding:10px}
+.plist{display:grid;gap:8px}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;background:#fff}
+.prow b{flex:1;font:600 18px var(--disp)}
+.dot{width:10px;height:10px;border-radius:50%;background:#1a102033;flex:none}.dot.on{background:#22c55e}
+.tag{font-size:12px;font-weight:900;opacity:.6}
+.linkbtn{background:none;border:0;color:var(--cyan);font-weight:800;text-decoration:underline;min-height:44px}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+</head>
+<body>
+<div id="app"><p class="center">Loading Pen Roulette…</p></div>
+<div id="ov"></div>
+<script>
+{
+// ===== Content (ported from GameData.swift) =====
+// DRAFT: challenge 1 in each category is the promo example; the others and the
+// Double / All In / Jackpot rules are the unapproved draft.
+const DRAFT = true;
+const COL = {cream:'#FFF6E8',pink:'#FF4F6D',lime:'#C9F53B',cyan:'#2EE6D6',yellow:'#FFC93C',dark:'#1A1020'};
+const WHEEL = [
+ ['List It','listIt','pink'],['Straight Face','straightFace','lime'],['Double','double','dark'],
+ ['Tongue Tied','tongueTied','cyan'],['One Breath','oneBreath','yellow'],['All In','allIn','dark'],
+ ['A to Z','aToZ','pink'],['Wild Story','wildStory','lime'],['Jackpot','jackpot','dark'],
+ ['The Voice','theVoice','cyan'],['Wobble','wobble','yellow'],['Hum Dinger','humDinger','pink']
+].map(([label,kind,tint],id)=>({id,label,kind,tint,special:['double','allIn','jackpot'].includes(kind)}));
+
+const RULES = {
+ double:"Spin again to pick the category. Your Rival still picks the challenge and you still bet. Whoever loses folds 2 fingers. Land on Double again and it goes to 3.",
+ allIn:"Your Rival picks any challenge from any category and everyone still in does it, one after another. No betting: the challenge’s number is the target. Everyone who fails folds a finger. If everyone fails, the best attempt is safe.",
+ jackpot:"You pick the category and the challenge yourself, then bet as normal. Win and you unfold a finger (up to the starting count). Already full? Pick any player to fold one instead. Lose and nothing happens: it’s a free shot."
+};
+
+// timer: 'none' | seconds | 'bet' | {per:s}. Third item of a challenge = true means no timer.
+const CATS = [
+ {id:'listIt',name:'List It',rule:'Name that many before the timer ends. No repeats, no made-up answers.',unit:'things',timer:20,ch:[
+  ['Name {n} excuses for being late in 20 s',8],['Name {n} things you would find in a fridge in 20 s',8],['Name {n} animals with stripes or spots in 20 s',6],['Name {n} things you would pack for a trip to the Moon in 20 s',8],['Name {n} words that rhyme with “cat” in 20 s',7],['Name {n} famous dogs, real or cartoon, in 20 s',6],['Name {n} things that are round in 20 s',8],['Name {n} Christmas songs in 20 s',7],['Name {n} things you can do with a sock in 20 s',8],['Name {n} superheroes in 20 s',6],['Name {n} breakfast foods in 20 s',8],['Name {n} things your Rival would take to a desert island in 20 s',7]]},
+ {id:'straightFace',name:'Straight Face',rule:'No smiling, no laughing. The table may pull faces but not touch you.',unit:'seconds',timer:'bet',ch:[
+  ['Sing Happy Birthday to a spoon. {n} s. No smiling.',10],['Your Rival tells you their worst joke. {n} s. No smiling.',10],['Stare into your Rival’s eyes. {n} s. No smiling.',15],['Read a love letter to your favourite vegetable. {n} s. No smiling.',10],['Say “I am a very serious banana” {n} times. No smiling.',5,true],['The whole table pulls funny faces at you. {n} s. No smiling.',10],['Read today’s weather for your kitchen like a TV newsreader. {n} s. No smiling.',15],['Your Rival wiggles their eyebrows at you, nose to nose. {n} s. No smiling.',10],['Propose marriage to the pen, on one knee. {n} s. No smiling.',10],['Do a dramatic slow-motion sneeze. {n} s. No smiling.',10],['Everyone at the table says “moo” at you, one by one, {n} rounds. No smiling.',2,true],['Explain, with feeling, why socks are evil. {n} s. No smiling.',15]]},
+ {id:'tongueTied',name:'Tongue Tied',rule:'Say it that many times in a row, fast and perfect. One slip and you lose.',unit:'times',timer:'none',ch:[
+  ['“Irish wristwatch” {n} times, perfect',5],['“Red lorry, yellow lorry” {n} times, perfect',5],['“Unique New York” {n} times, perfect',5],['“Toy boat” {n} times, perfect',7],['“She sells seashells by the seashore” {n} times, perfect',3],['“Peggy Babcock” {n} times, perfect',5],['“Fresh French fried fish” {n} times, perfect',4],['“Six sticky skeletons” {n} times, perfect',5],['“A proper copper coffee pot” {n} times, perfect',3],['“Truly rural” {n} times, perfect',5],['“Which witch is which?” {n} times, perfect',5],['“Thin sticks, thick bricks” {n} times, perfect',4]]},
+ {id:'oneBreath',name:'One Breath',rule:'One big breath, then go. Any gasp or pause to breathe ends the turn.',unit:'',timer:'none',ch:[
+  ['{n} pizza toppings in one breath',9],['Count to {n} in one breath',30],['{n} colours in one breath',8],['The alphabet backwards, Z to {Z}, in one breath',14],['{n} countries in one breath',7],['{n} ice cream flavours in one breath',8],['Everyone’s name at the table, {n} times over, in one breath',2],['{n} things that are green in one breath',8],['The days of the week backwards, {n} times over, in one breath',2],['{n} cartoon characters in one breath',7],['{n} sports in one breath',9],['{n} things that beep in one breath',8]]},
+ {id:'aToZ',name:'A to Z',rule:'One word per letter, in order, no skipping.',unit:'letters',timer:30,ch:[
+  ['Words that describe your Rival, A to {L}',8],['Foods, A to {L}',10],['Animals, A to {L}',8],['First names, A to {L}',11],['Things in a kitchen, A to {L}',7],['Countries or cities, A to {L}',8],['Things you can wear, A to {L}',6],['Christmas words, A to {L}',7],['Jobs, A to {L}',8],['Things that are cold, A to {L}',6],['A sentence about your day where each word starts with the next letter, A to {L}',6],['Reasons to skip homework, A to {L}',5]]},
+ {id:'wildStory',name:'Wild Story',rule:'The table shouts random words. Tell a story with the title that uses every word. The table votes thumbs up or down.',unit:'words',timer:45,ch:[
+  ['“My Cat’s Job Interview” using {n} random words',4],['“The Day the Fridge Ran Away” using {n} random words',4],['“How Grandma Became a Pirate” using {n} random words',4],['“My Rival’s Secret Life as a Spy” using {n} random words',3],['“The Worst Wedding in Space” using {n} random words',4],['“Why Santa Got Fired” using {n} random words',4],['“The Penguin Who Ran for President” using {n} random words',4],['“A Day in the Life of This Pen” using {n} random words',5],['“The Haunted Toaster” using {n} random words',4],['“How I Won the Olympics by Accident” using {n} random words',4],['“The Dog Who Only Spoke French” using {n} random words',4],['“What Really Happened to My Homework” using {n} random words',5]]},
+ {id:'theVoice',name:'The Voice',rule:'Each one must sound clearly different, or the table does not count it.',unit:'',timer:20,ch:[
+  ['{n} different evil laughs in 20 s',5],['{n} different animal noises in 20 s',5],['Say “pass the salt” in {n} different accents in 20 s',4],['Say “hello” {n} different ways (shy, angry, sleepy…) in 20 s',5],['{n} impressions the table can guess',3,true],['{n} different sneezes in 20 s',5],['{n} different fake cries in 20 s',5],['Say “I love broccoli” in {n} different emotions in 20 s',5],['{n} sound effects the table can guess in 20 s',5],['{n} cartoon character voices the table can guess',4,true],['{n} different ways to say “no” in 20 s',5],['{n} different yawns in 20 s',5]]},
+ {id:'wobble',name:'Wobble',rule:'Hold it for the full time. Touch the floor, a wall or a person and you lose. Clear a space first.',unit:'',timer:'bet',ch:[
+  ['One leg, eyes closed, {n} seconds',15],['Balance the pen upright on one finger, {n} seconds',5],['Tiptoes, arms out, {n} seconds',20],['Pat your head and rub your tummy, {n} seconds, then switch hands',15],['Balance a spoon on your nose, {n} seconds',5],['Stand on one leg and touch your toes {n} times',5,true],['Flamingo pose, foot on your knee, {n} seconds',20],['Sit down and stand up {n} times with the pen balanced on your head',3,true],['Spin around 5 times, then one leg for {n} seconds',5],['Hop on one foot {n} times without stopping',15,true],['One leg while you say the alphabet to {L}',13,true],['Walk heel to toe for {n} steps, arms folded',10,true]]},
+ {id:'humDinger',name:'Hum Dinger',rule:'Hum only, no words. 15 seconds per tune. Each tune the table guesses counts.',unit:'tunes',timer:{per:15},ch:[
+  ['{n} TV theme tunes the table can guess',3],['{n} Christmas songs the table can guess',3],['{n} cartoon theme tunes the table can guess',3],['{n} movie theme tunes the table can guess',3],['{n} national anthems the table can guess',2],['{n} chart hits from this year the table can guess',3],['{n} nursery rhymes the table can guess',3],['{n} Disney songs the table can guess',3],['{n} advert jingles the table can guess',2],['{n} songs on a theme your Rival picks, the table can guess',3],['{n} video game tunes the table can guess',3],['{n} songs with a colour in the title the table can guess',3]]}
+];
+const cat = id => CATS.find(c=>c.id===id);
+const tintOf = id => WHEEL.find(s=>s.kind===id)?.tint || 'pink';
+const LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const ctext = (c,i,n) => { const k=Math.max(1,Math.min(26,n)); return c.ch[i][0].replaceAll('{n}',n).replaceAll('{L}',LET[k-1]).replaceAll('{Z}',LET[26-k]); };
+const maxBet = (c,i) => /\{[LZ]\}/.test(c.ch[i][0]) ? 26 : 99;
+const isDraftCh = i => DRAFT && i!==0;
+const MINP=3, MAXP=12, SEATS=['pink','lime','cyan','yellow'];
+
+const MINSTART=2;
+
+// ===== Connection / identity =====
+// MODE: 'local' (everything on this device), 'host' (this browser runs the game; others connect to it),
+// 'client' (joined by link: sends moves to the host, sees the shared game).
+// Devices talk directly (WebRTC via PeerJS). Nobody needs an account.
+let MODE='local', ME='local', connNote='', CODE='', PEER=null, HOSTCONN=null, linked=false;
+const conns=new Map(); // host: open connections -> user id
+let override=null;            // host chose to play someone else's turn
+let online=new Set();         // user ids that have the page open
+
+// ===== State =====
+const freshRound = () => ({spinner:null,rival:null,seg:null,stakes:1,mode:'normal',banner:null,cat:null,ch:null,bet:0,last:null,turn:null,hist:[],prover:null,q:[],qi:0,passed:{},result:null,tm:null});
+const freshTable = () => Object.assign(freshRound(),{gid:Math.random().toString(36).slice(2,9),v:1,r:1,phase:'lobby',players:[],fingers:5,startF:5,pen:0,spin:null});
+let S=freshTable();
+let browse='listIt', pend=null, pendKey='';
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P = id => S.players.find(p=>p.id===id);
+const nm = id => esc(P(id)?.name ?? '?');
+const alive = () => S.players.filter(p=>p.f>0);
+const opp = id => id===S.spinner ? S.rival : S.spinner;
+function order(start, incl=true){
+  const s=S.players.findIndex(p=>p.id===start); if(s<0) return alive();
+  const n=S.players.length, out=[];
+  for(let k=incl?0:1;k<(incl?n:n+1);k++){const p=S.players[(s+k)%n]; if(p.f>0 && (incl||p.id!==start)) out.push(p);}
+  return out;
+}
+const isHost = () => MODE==='local' || MODE==='host';
+const mine = id => { const p=P(id); return !!p && (MODE==='local' || p.by===ME); };
+
+// Who may act right now (player ids)
+function actors(){
+  switch(S.phase){
+    case 'spin': return [S.spinner];
+    case 'pick': return [S.mode==='jackpot'?S.spinner:S.rival];
+    case 'bet': return [S.turn];
+    case 'prove': return [S.prover, opp(S.prover)];
+    case 'allIn': return [S.q[S.qi], S.rival];
+    case 'best': return [S.rival];
+    case 'victim': return [S.spinner];
+    case 'result': return [S.spinner];
+    default: return [];
+  }
+}
+const canAct = () => actors().some(id=>mine(id) || (MODE==='host' && override===id));
+const waitingOn = () => { const a=actors().filter(Boolean); return a.length? a.map(id=>nm(id)).join(' or ') : ''; };
+
+// ===== Sound =====
+let AC=null;
+function beep(f=660,d=.08,type='square',vol=.06){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(),g=AC.createGain(); o.type=type;o.frequency.value=f; g.gain.setValueAtTime(vol,AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+d);}catch(e){} }
+const sfx = {tap:()=>beep(520,.05), thud:()=>beep(110,.25,'sine',.25), good:()=>{beep(660,.1,'triangle',.15);setTimeout(()=>beep(990,.18,'triangle',.15),110)}, bad:()=>{beep(220,.2,'sawtooth',.08);setTimeout(()=>beep(150,.3,'sawtooth',.08),180)}};
+
+// ===== Rules (run only by the host; mirrors GameModel.swift) =====
+const rid = () => Math.random().toString(36).slice(2,9);
+const seatAngle = i => i*360/S.players.length;
+function timerSecs(){
+  if(S.cat===null) return null; const c=cat(S.cat), ch=c.ch[S.ch]; if(ch[2]) return null;
+  const t=c.timer; if(t==='none') return null; if(t==='bet') return S.bet; if(typeof t==='number') return t; return t.per*S.bet;
+}
+const freshTimer = () => { const t=timerSecs(); return t===null?null:{k:rid(),total:Math.max(1,t),rem:Math.max(1,t),run:false}; };
+function fold(id,n){
+  const p=P(id), b=p.f; p.f=Math.max(0,b-n); const lost=b-p.f, w=lost===1?'finger':'fingers';
+  return p.f<=0?`${p.name} folds ${lost} ${w} and is OUT!`:`${p.name} folds ${lost} ${w}.`;
+}
+function finish(){ S.phase = alive().length<=1 ? 'winner' : 'result'; }
+function startGame(){
+  for(const p of S.players) p.f=S.fingers;
+  S.startF=S.fingers; Object.assign(S,freshRound()); S.spinner=S.players[0].id; S.phase='spin';
+}
+function doSpin(){
+  const seg=Math.floor(Math.random()*12), stop=seg*30+4+Math.random()*22;
+  const cur=((S.pen%360)+360)%360; let d=stop-cur; if(d<0) d+=360;
+  const from=S.pen, to=S.pen+(4+Math.floor(Math.random()*3))*360+d;
+  S.pen=to; S.spin={id:rid(),from,to};
+  // The tail (opposite the tip) points at the Rival: the nearest seat of someone else still in.
+  const tail=(to+180)%360; let best=null, bd=999;
+  S.players.forEach((p,i)=>{ if(p.f<=0||p.id===S.spinner) return; let dd=Math.abs(seatAngle(i)-tail)%360; dd=Math.min(dd,360-dd); if(dd<bd){bd=dd;best=p.id;} });
+  S.rival=best; S.seg=seg; S.banner=null;
+  const g=WHEEL[seg];
+  if(g.kind==='double'){ S.stakes=S.stakes===1?2:3; S.banner=S.stakes===2?'DOUBLE! Spin again. Whoever loses this round folds 2 fingers.':'DOUBLE AGAIN! Spin again. It’s now worth 3 fingers.'; S.phase='spin'; }
+  else if(g.kind==='allIn'){ S.mode='allIn'; S.cat=null; S.phase='pick'; }
+  else if(g.kind==='jackpot'){ S.mode='jackpot'; S.cat=null; S.phase='pick'; }
+  else { S.cat=g.kind; S.phase='pick'; }
+}
+function choose(cid,i){
+  const c=cat(cid); if(!c||!c.ch[i]) return false;
+  if(S.mode==='normal' && cid!==S.cat) return false;
+  S.cat=cid; S.ch=i; S.bet=c.ch[i][1];
+  if(S.mode==='allIn'){ S.q=order(S.spinner).map(p=>p.id); S.qi=0; S.passed={}; S.phase='allIn'; S.tm=freshTimer(); }
+  else { S.last=null; S.turn=S.spinner; S.hist=[]; S.phase='bet'; }
+  return true;
+}
+function placeBet(v){
+  const min=S.last===null?1:S.bet+1, max=maxBet(cat(S.cat),S.ch);
+  v=Math.round(+v); if(!(v>=min&&v<=max)) return false;
+  const w=S.turn;
+  S.hist.push(S.last===null?`${P(w).name}: “I can do ${v}.”`:`${P(w).name}: “Pfff. I can do ${v}.”`);
+  S.bet=v; S.last=w; S.turn=opp(w); return true;
+}
+function proveIt(){ if(S.last===null) return false; S.hist.push(`${P(S.turn).name}: “PROVE IT!”`); S.prover=S.last; S.phase='prove'; S.tm=freshTimer(); return true; }
+function resolve(ok){
+  const pr=S.prover, caller=opp(pr); S.tm=null;
+  if(S.mode==='jackpot'){
+    const spinnerWon=(pr===S.spinner)===ok, sp=P(S.spinner);
+    if(spinnerWon){
+      if(sp.f<S.startF){ sp.f++; S.result={h:'JACKPOT!',lines:[`${sp.name} unfolds a finger.`]}; finish(); }
+      else S.phase='victim';
+    } else { S.result={h:'Free shot',lines:['Jackpot lost. Nothing happens.']}; finish(); }
+    return;
+  }
+  const loser= ok?caller:pr;
+  S.result={h: ok?`${P(pr).name} PROVED IT!`:`${P(pr).name} choked!`, lines:[fold(loser,S.stakes)]};
+  finish();
+}
+function markAllIn(ok){
+  S.passed[S.q[S.qi]]=ok; S.qi++; S.tm=freshTimer();
+  if(S.qi===S.q.length){ S.tm=null; if(Object.values(S.passed).every(v=>!v)) S.phase='best'; else applyAllIn(null); }
+}
+function applyAllIn(safe){
+  const lines=[]; if(safe) lines.push(`Everyone failed. ${P(safe).name} had the best attempt and is safe.`);
+  for(const id of S.q) if(S.passed[id]===false && id!==safe) lines.push(fold(id,S.stakes));
+  S.result={h:'ALL IN',lines:lines.length?lines:['Everyone passed. Nobody folds.']}; finish();
+}
+function nextTurn(){ const o=order(S.spinner,false); const sp=o[0]?.id ?? alive()[0]?.id; Object.assign(S,freshRound()); S.spinner=sp; S.phase='spin'; }
+function toLobby(){ const keep=S.players.map(p=>({...p,f:S.fingers})); const f=S.fingers, pen=S.pen; S=Object.assign(freshTable(),{gid:S.gid,v:S.v,players:keep,fingers:f,pen,seen:S.seen}); }
+
+// Apply one move. `by` = user id of the device that sent it. Returns true if the game changed.
+function apply(m, by){
+  const hostSelf = by===ME;
+  const allowed = () => hostSelf || actors().some(id=>P(id)?.by===by);
+  const lobby = S.phase==='lobby';
+  switch(m.a){
+    case 'join': {
+      const name=String(m.name||'').trim().slice(0,20); if(!lobby||!name||S.players.length>=MAXP) return false;
+      if(S.players.some(p=>p.by===by && p.name===name)) return false;
+      S.players.push({id:rid(),name,by,f:S.fingers}); return true; }
+    case 'leave': { const p=P(m.id); if(!lobby||!p||(p.by!==by&&!hostSelf)) return false; S.players=S.players.filter(x=>x.id!==m.id); return true; }
+    case 'move': { if(!lobby||!hostSelf) return false; const i=S.players.findIndex(p=>p.id===m.id), j=i+m.d; if(i<0||j<0||j>=S.players.length) return false; [S.players[i],S.players[j]]=[S.players[j],S.players[i]]; return true; }
+    case 'fingers': if(!lobby||!hostSelf) return false; S.fingers=Math.max(1,Math.min(5,m.n|0)); return true;
+    case 'start': if(!lobby||!hostSelf||S.players.length<MINSTART) return false; startGame(); return true;
+    case 'end': if(!hostSelf) return false; toLobby(); return true;
+    case 'again': if(S.phase!=='winner'||!hostSelf) return false; startGame(); return true;
+  }
+  if(lobby||!allowed()) return false;
+  const ph=S.phase;
+  switch(m.a){
+    case 'spin': if(ph!=='spin') return false; doSpin(); return true;
+    case 'choose': if(ph!=='pick') return false; return choose(m.c, m.i===-1?Math.floor(Math.random()*12):m.i|0);
+    case 'bet': if(ph!=='bet') return false; return placeBet(m.n);
+    case 'prove': if(ph!=='bet') return false; return proveIt();
+    case 'tgo': { if(!S.tm||(ph!=='prove'&&ph!=='allIn')) return false; const t={...S.tm};
+      const left=t.run?Math.max(0,t.rem-(Date.now()-t.at)/1000):t.rem;
+      if(t.run && left>0.05){ t.rem=left; t.run=false; }
+      else { t.rem = left<=0.05 ? t.total : left; t.run=true; t.at=Date.now(); }
+      t.k=rid(); S.tm=t; return true; }
+    case 'treset': if(!S.tm) return false; S.tm={...S.tm,k:rid(),rem:S.tm.total,run:false}; return true;
+    case 'judge': if(ph!=='prove') return false; resolve(!!m.ok); return true;
+    case 'allin': if(ph!=='allIn') return false; markAllIn(!!m.ok); return true;
+    case 'safe': if(ph!=='best'||!S.q.includes(m.id)) return false; applyAllIn(m.id); return true;
+    case 'victim': { if(ph!=='victim') return false; const p=P(m.id); if(!p||p.f<=0||p.id===S.spinner) return false;
+      S.result={h:'JACKPOT!',lines:[`${P(S.spinner).name} has a full hand, so ${p.name} folds instead.`,fold(p.id,1)]}; finish(); return true; }
+    case 'next': if(ph!=='result') return false; nextTurn(); return true;
+  }
+  return false;
+}
+
+// New version; the round marker moves only when the turn really moves on, so a timer tap doesn't void a move sent at the same moment.
+function bump(beforeJSON){
+  const b=JSON.parse(beforeJSON); S.v++;
+  if(b.phase!==S.phase||b.turn!==S.turn||b.qi!==S.qi||b.spinner!==S.spinner||(b.spin?.id)!==(S.spin?.id)||b.players.length!==S.players.length) S.r=S.v;
+}
+// ===== Moves: host applies directly, others send to the host =====
+let seq=Date.now();
+function send(m){
+  sfxFor(m);
+  if(isHost()){
+    const before=JSON.stringify(S);
+    if(apply(m, ME)){ bump(before); commit(); } else S=JSON.parse(before);
+    return;
+  }
+  if(!HOSTCONN||!HOSTCONN.open){ toast('Not connected to the host yet. Trying again…'); return; }
+  try{ HOSTCONN.send({t:'act',m:{...m,_n:++seq,sv:S.v},by:ME}); }catch(e){ toast('Couldn’t reach the host. Try again.'); }
+}
+function sfxFor(m){ ({spin:sfx.tap,choose:sfx.tap,bet:sfx.tap,prove:sfx.thud,victim:sfx.thud,start:sfx.good})[m.a]?.(); if(m.a==='judge'||m.a==='allin') (m.ok?sfx.good:sfx.bad)(); }
+
+// Host: a move arrived from another device.
+const seenN={};
+function hostAct(m, by){
+  if(MODE!=='host'||!m||typeof m!=='object'||typeof by!=='string'||typeof m._n!=='number') return;
+  if(seenN[by]!==undefined && m._n<=seenN[by]) return; seenN[by]=m._n;
+  // A move made on an older picture of the game is dropped (it was meant for a turn that has passed).
+  if(m.a!=='join' && m.a!=='leave' && !(m.sv>=(S.r||0))) return;
+  const before=JSON.stringify(S);
+  if(apply(m, by.slice(0,40))){ bump(before); commit(); } else S=JSON.parse(before);
+}
+
+// Show, send to everyone, and keep a copy so a reload of the host carries on.
+function commit(){
+  show(S);
+  if(MODE==='local'){ try{localStorage.setItem('pr.local',JSON.stringify(S))}catch(e){} return; }
+  if(MODE==='host'){
+    try{localStorage.setItem('pr.host',JSON.stringify({code:CODE,S}))}catch(e){}
+    for(const c of conns.keys()) if(c.open) try{ c.send({t:'state',s:S}); }catch(e){}
+  }
+}
+function sendOnline(){ const ids=[ME,...conns.values()].filter(Boolean); online=new Set(ids); for(const c of conns.keys()) if(c.open) try{c.send({t:'online',ids})}catch(e){} if(S.phase==='lobby') render(); }
+
+// ===== Showing state (all devices) =====
+let shownSpin=null, animUntil=0, animTimer=null, T=null;
+function show(next){
+  const st = next===S ? S : next;
+  if(next!==S) S=next;
+  if(st.spin && st.spin.id!==shownSpin){
+    shownSpin=st.spin.id;
+    if(document.getElementById('pen') || st.phase!=='lobby'){ animate(st.spin); return; }
+  }
+  if(performance.now()<animUntil) return; // finish the spin first, then draw
+  render();
+}
+function animate(sp){
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches, dur=reduce?600:4200;
+  animUntil=performance.now()+dur+900;
+  render(true, sp.from);
+  const pen=document.getElementById('pen'), b=document.getElementById('spinbtn');
+  if(b){b.textContent='SPINNING…';b.disabled=true;}
+  if(!pen){ animUntil=0; render(); return; }
+  pen.getBoundingClientRect(); pen.classList.add('go'); pen.style.transform=`rotate(${sp.to}deg)`;
+  const t0=performance.now(); let last=null;
+  const tick=()=>{ const m=new DOMMatrix(getComputedStyle(pen).transform); const ang=((Math.atan2(m.b,m.a)*180/Math.PI)+360)%360; const sg=Math.floor(ang/30); if(last!==null&&sg!==last) beep(1200,.02,'square',.03); last=sg; if(performance.now()-t0<dur) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  clearTimeout(animTimer);
+  animTimer=setTimeout(()=>{ sfx.thud(); highlightLanding(); animTimer=setTimeout(()=>{ animUntil=0; render(); },900); },dur);
+}
+function highlightLanding(){
+  document.querySelectorAll('.seatchip').forEach(el=>{ el.classList.toggle('rv', el.dataset.id===S.rival && S.phase!=='spin'); });
+}
+
+// ===== Pieces =====
+const pill = (t,tint='lime',sz=15) => `<span class="pill" style="background:${COL[tint]};color:${tint==='dark'?'var(--cream)':'var(--ink)'};font-size:${sz}px">${t}</span>`;
+const draftTag = () => DRAFT?'<span class="draft">DRAFT</span>':'';
+const fingers = (f,max,h=16) => `<span class="fing" aria-label="${f} of ${max} fingers">${Array.from({length:max},(_,i)=>`<i class="${i<f?'':'down'}" style="height:${h*(i===0?.7:i===max-1?.6:i===2?1:.9)}px"></i>`).join('')}</span>`;
+const header = (k,t,tint='lime') => `<div class="center"><div class="kicker" style="color:${COL[tint]}">${k}</div><h2 class="title">${t}</h2></div>`;
+const you = id => mine(id) && MODE!=='local' ? ' (you)' : '';
+function lives(){
+  return `<div class="lives">${S.players.map(p=>`<div class="life ${p.id===S.spinner?'on':''} ${p.f<=0?'out':''}"><b title="${esc(p.name)}">${esc(p.name)}${MODE!=='local'&&p.by===ME?' ·you':''}</b>${p.f>0?fingers(p.f,S.startF,18):'<span class="small">OUT</span>'}</div>`).join('')}</div>`;
+}
+function chalCard(bet){
+  const c=cat(S.cat), t=tintOf(c.id);
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${pill(esc(c.name),t,13)}${isDraftCh(S.ch)?draftTag():''}</div>
+  <div class="ctext">${esc(ctext(c,S.ch,bet))}</div><div class="small" style="opacity:.7">${esc(c.rule)}</div></div>`;
+}
+function waitBox(what){
+  const host = MODE==='host';
+  const a=actors().filter(Boolean);
+  return `<div class="wait">Waiting for ${waitingOn()} ${what}…</div>${host&&a.length?`<div class="center"><button class="linkbtn" data-act="override">Take over this turn for ${esc(P(a[0])?.name||'')}</button></div>`:''}`;
+}
+function wheelSVG(penAt){
+  const R=86, pt=(a,r)=>[(r*Math.sin(a*Math.PI/180)).toFixed(2),(-r*Math.cos(a*Math.PI/180)).toFixed(2)];
+  let s=`<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="99" fill="${COL.pink}" stroke="${COL.dark}" stroke-width="3"/>`;
+  for(let i=0;i<36;i++){const [x,y]=pt(i*10+5,93); s+=`<circle cx="${x}" cy="${y}" r="2.1" fill="${COL.yellow}" stroke="${COL.dark}" stroke-width=".7"/>`;}
+  for(const g of WHEEL){
+    const a0=g.id*30,a1=a0+30,[x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R);
+    s+=`<path d="M0 0L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z" fill="${COL[g.tint]}" stroke="${COL.dark}" stroke-width="2"/>`;
+    const words=g.label.toUpperCase().split(' '), fill=g.tint==='dark'?COL.yellow:COL.dark, mid=a0+15;
+    s+=`<text class="seglabel" fill="${fill}" text-anchor="middle" transform="rotate(${mid}) translate(0 -56) rotate(90)">${words.map((w,k)=>`<tspan x="0" dy="${k===0?(words.length>1?-1.5:2.7):8.4}">${w}</tspan>`).join('')}</text>`;
+    if(g.special){const [sx,sy]=pt(a0+24,R*.9); s+=`<text x="${sx}" y="${sy}" font-size="7" text-anchor="middle" dominant-baseline="central" fill="${COL.yellow}">★</text>`;}
+  }
+  s+=`<circle r="${R}" fill="none" stroke="${COL.dark}" stroke-width="2.5"/><circle r="23" fill="${COL.cream}" stroke="${COL.dark}" stroke-width="2.5"/><circle r="20" fill="none" stroke="${COL.dark}" stroke-opacity=".5" stroke-dasharray="3 2.4" stroke-width="1"/>
+  <text y="-1" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="9" fill="${COL.dark}">PEN</text><text y="7" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="5.4" fill="${COL.dark}">ROULETTE</text></svg>`;
+  const pen=`<svg viewBox="-100 -100 200 200" class="pen" id="pen" style="transform:rotate(${penAt}deg)" aria-hidden="true">
+   <g transform="translate(3 4)" opacity=".45"><rect x="-6" y="-54" width="12" height="127" rx="3" fill="${COL.dark}"/><path d="M0 -73L6 -54H-6Z" fill="${COL.dark}"/></g>
+   <path d="M0 -73L6 -54H-6Z" fill="${COL.cream}" stroke="${COL.dark}" stroke-width="2" stroke-linejoin="round"/>
+   <path d="M0 -73L2.2 -66H-2.2Z" fill="${COL.dark}"/>
+   <rect x="-6" y="-54" width="12" height="110" rx="2.4" fill="${COL.pink}" stroke="${COL.dark}" stroke-width="2"/>
+   <rect x="-3.6" y="-46" width="2.2" height="92" rx="1.1" fill="${COL.cream}" opacity=".55"/>
+   <path d="M-6 56H6V67Q6 73 0 73Q-6 73 -6 67Z" fill="${COL.yellow}" stroke="${COL.dark}" stroke-width="2"/>
+   <circle r="3.2" fill="${COL.cream}" stroke="${COL.dark}" stroke-width="1.5"/></svg>`;
+  // Seats round the table: the tail of the pen picks one of these as the Rival.
+  const seats=S.players.map((p,i)=>{ const a=seatAngle(i)*Math.PI/180, x=50+44.5*Math.sin(a), y=50-44.5*Math.cos(a);
+    return `<span class="seatchip ${p.id===S.spinner?'sp':''} ${p.f<=0?'out':''}" data-id="${p.id}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${esc(p.name)}</span>`; }).join('');
+  return s+pen+seats;
+}
+
+// ===== Views =====
+const V = {};
+V.lobby = () => {
+  const host = isHost(), n=S.players.length, myCount=S.players.filter(p=>p.by===ME).length;
+  return `<div class="stack">
+  <div class="logo"><div class="kicker" style="color:var(--yellow)">NOCTAURUM · A NIGHT CARNIVAL PARTY GAME</div><h1>PEN<br>ROULETTE</h1>
+   <div style="display:flex;justify-content:center;margin-top:12px;flex-wrap:wrap;gap:8px">${pill('Spin it','pink')}${pill('Bet it','cyan')}${pill('Prove it!','lime')}</div></div>
+  ${connNote?`<div class="note">${connNote}</div>`:''}
+  <div class="card stack" style="gap:12px">
+   <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:22px">At the table</h2><span class="muted">${n} / ${MAXP}</span></div>
+   <div class="small muted">${MODE==='local'?'Everyone plays around this one screen. Seats go round the wheel in this order.':'Seats go round the wheel in this order. Each player plays from their own device.'}</div>
+   <div class="plist">${S.players.length?S.players.map((p,i)=>`<div class="prow"><span class="seat"><span class="n" style="background:${COL[SEATS[i%4]]}">${i+1}</span></span>
+     ${MODE!=='local'?`<span class="dot ${online.has(p.by)?'on':''}" title="${online.has(p.by)?'Online':'Offline'}"></span>`:''}<b>${esc(p.name)}</b>${MODE!=='local'&&p.by===ME?'<span class="tag">YOU</span>':''}
+     ${host&&MODE!=='local'?`<button class="x" data-act="mv" data-id="${p.id}" data-d="-1" aria-label="Move up" ${i===0?'disabled':''}>↑</button>`:''}
+     ${(host||p.by===ME)?`<button class="x" data-act="leave" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button>`:''}</div>`).join(''):'<div class="muted small">Nobody yet. Add your name below.</div>'}</div>
+   ${MODE==='client'&&!linked?'':`<form class="seat" id="joinform"><input id="joinname" maxlength="20" autocomplete="off" placeholder="${myCount?'Another player on this device':'Your name'}" aria-label="Player name">
+     <button class="btn sm" style="width:auto;background:var(--cyan)">${myCount&&MODE!=='local'?'Add':'Join'}</button></form>`}
+   ${n>=8?`<div class="small muted">8 or more? The printed game suggests playing in teams. Team play isn’t in this version yet, so everyone plays solo.</div>`:''}
+  </div>
+  <div class="card stack" style="gap:8px"><h2 style="font-size:22px">Fingers = lives</h2>
+   <div class="stepper">${host?`<button class="step" data-act="fmin" ${S.fingers<=1?'disabled':''} aria-label="Fewer fingers">−</button>`:''}<span class="big">${S.fingers}</span>${host?`<button class="step" data-act="fplus" ${S.fingers>=5?'disabled':''} aria-label="More fingers">+</button>`:''}${fingers(S.fingers,5,30)}</div>
+   <div class="small muted">Lose a bet, fold a finger. Last finger standing wins.</div></div>
+  ${host?`<button class="btn" data-act="start" style="background:var(--lime);font-size:30px" ${n<MINSTART?'disabled':''}>SPIN IT!</button>
+     ${n<3?`<div class="center small muted">The printed game is for 3 to 12 players. You can start with 2 to try it out.</div>`:''}`
+   :`<div class="wait">The host starts the game when everyone’s in.</div>`}
+  ${MODE==='host'?`<div class="card stack" style="gap:10px"><h2 style="font-size:22px">Invite friends</h2><div class="small muted">Send them this link. No account needed: they open it, type their name and join. Keep this page open, your browser runs the game.</div>
+     <div class="seat"><input id="invite" readonly value="${esc(inviteLink())}" aria-label="Invite link"><button class="btn sm" style="width:auto;background:var(--yellow)" data-act="copy">Copy</button></div>
+     <div class="small muted">Game code: <b>${esc(CODE)}</b></div></div>`:''}
+  ${MODE!=='client'?`<button class="linkbtn" data-act="switch">${MODE==='local'?'Play online instead':'Play on one screen instead'}</button>`:''}
+  <button class="btn sm" data-act="rules" style="background:transparent;color:var(--cream);border-color:var(--cream);box-shadow:none">How to play</button>
+  </div>`;
+};
+V.spin = (penAt, anim) => {
+  const me=!anim && canAct();
+  return `<div class="stack">
+  ${header(me?'Your spin':'Spin',`${nm(S.spinner)}${you(S.spinner)}, spin the pen!`)}
+  ${S.banner&&!anim?`<div class="banner">${esc(S.banner)}${draftTag()}</div>`:''}
+  <div class="wheelbox" ${me?'data-act="spin" role="button" tabindex="0" aria-label="Spin the pen"':'style="cursor:default"'}>${wheelSVG(penAt)}</div>
+  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">${pill('Tip = challenge','lime',13)}${pill('Tail = your Rival','pink',13)}</div>
+  ${me?`<button class="btn" id="spinbtn" data-act="spin" style="background:var(--pink);color:var(--cream);font-size:28px">SPIN!</button>
+  <div class="center small muted">Click the wheel, the button, or press Space.</div>`:`${anim?'<div class="wait">Spinning…</div>':waitBox('to spin')}`}</div>`;
+};
+V.pick = () => {
+  const seg=WHEEL[S.seg], picker = S.mode==='jackpot'?S.spinner:S.rival, me=canAct();
+  const shown = cat(S.mode==='normal' ? S.cat : browse);
+  const kicker = S.mode==='normal'?'Rival’s choice':S.mode==='allIn'?'Rival picks from any category':'Jackpot: you pick it yourself';
+  return `<div class="stack">
+   <div class="center stack" style="gap:10px">
+    <div><span class="kicker muted">TIP&nbsp;</span>${pill(esc(seg.label),seg.tint,20)}</div>
+    <div><span class="kicker muted">TAIL&nbsp;</span>${pill('Rival: '+nm(S.rival)+you(S.rival),'pink',20)}</div>
+   </div>
+   ${header(kicker,`${nm(picker)}${you(picker)}, pick the challenge`,'cyan')}
+   ${S.mode!=='normal'?`<div class="card" style="background:var(--yellow)"><div style="display:flex;justify-content:space-between"><h2 style="font-size:22px">${S.mode==='allIn'?'ALL IN':'JACKPOT'}</h2>${draftTag()}</div><p style="margin:6px 0 0;font-weight:700">${RULES[S.mode]}</p></div>
+     <div class="tabs" role="tablist">${CATS.map(c=>{const t=tintOf(c.id),on=c.id===shown.id;return `<button role="tab" aria-selected="${on}" data-act="tab" data-c="${c.id}" style="${on?`background:${COL[t]};color:var(--ink)`:''}">${esc(c.name)}</button>`}).join('')}</div>`:''}
+   ${me?'':waitBox('to pick')}
+   <div class="center muted">${esc(shown.rule)}</div>
+   <div class="stack" style="gap:10px">${shown.ch.map((ch,i)=>`<button class="chal" ${me?`data-act="choose" data-c="${shown.id}" data-i="${i}"`:'disabled style="cursor:default"'}><span>${esc(ctext(shown,i,ch[1]))}</span>${isDraftCh(i)?draftTag():''}</button>`).join('')}</div>
+   ${me?`<button class="btn sm" data-act="surprise" data-c="${shown.id}" style="background:var(--yellow)">Surprise me</button>`:''}</div>`;
+};
+V.bet = () => {
+  const c=cat(S.cat), opening=S.last===null, min=opening?1:S.bet+1, max=maxBet(c,S.ch), me=canAct();
+  const key=S.v+':'+S.turn; if(pendKey!==key){ pendKey=key; pend=Math.min(max,opening?S.bet:S.bet+1); }
+  return `<div class="stack">
+   ${header(`${nm(S.spinner)} vs ${nm(S.rival)}`,'Bet up!','pink')}
+   ${chalCard(opening&&me?pend:S.bet)}
+   ${S.hist.length?`<div class="stack" style="gap:6px">${S.hist.map((l,i)=>`<div class="bubble" style="background:${i%2?COL.yellow:COL.cyan};${i%2?'margin-left:auto':''}">${esc(l)}</div>`).join('')}</div>`:''}
+   ${me?`<div class="card center stack" style="gap:14px">
+    <div style="font-weight:900;font-size:18px">${opening?`${nm(S.turn)}${you(S.turn)}, how many can you do?`:`${nm(S.turn)}${you(S.turn)}: raise it, or call the bluff?`}</div>
+    ${min<=max?`<div class="stepper" style="justify-content:center"><button class="step" data-act="dec" ${pend<=min?'disabled':''} aria-label="Less">−</button>
+      <div style="min-width:100px"><div class="big">${pend}</div>${c.unit?`<div class="kicker" style="opacity:.6">${c.unit.toUpperCase()}</div>`:''}</div>
+      <button class="step" data-act="inc" ${pend>=max?'disabled':''} aria-label="More">+</button></div>
+      <button class="btn" data-act="bet" style="background:var(--cyan)">${opening?`I can do ${pend}!`:`Pfff. I can do ${pend}!`}</button>`
+     :`<div style="font-weight:800">That’s the max. Time to call it.</div>`}
+   </div>
+   ${!opening?`<div class="center stack" style="gap:8px"><div><button class="stamp" data-act="prove" aria-label="Prove it! ${nm(S.last)} has to do ${S.bet}">PROVE IT!</button></div>
+     <div class="muted">${nm(S.last)} would have to do ${S.bet}.</div></div>`:''}`
+   : waitBox(opening?'to bet':'to raise or call PROVE IT!')}
+  </div>`;
+};
+function timerHTML(me){
+  if(!S.tm) return `<div class="center muted">No timer for this one. The table watches and judges.</div>`;
+  return `<div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1A102088" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="${COL.lime}" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100"/></svg><div class="num" id="tnum">${Math.ceil(S.tm.rem)}</div></div>
+   ${me?`<div class="row" style="max-width:420px;margin:0 auto"><button class="btn sm" id="tgo" data-act="tgo" style="background:var(--cyan)">Start timer</button><button class="btn sm" id="treset" data-act="treset" style="background:var(--cream);display:none">Reset</button></div>`:''}`;
+}
+V.prove = () => {
+  const pr=nm(S.prover), other=nm(opp(S.prover)), n=S.stakes, f=n===1?'a finger':`${n} fingers`, me=canAct();
+  const line = S.mode==='jackpot'?`Jackpot: if ${nm(S.spinner)} wins this, they unfold a finger. If not, nothing happens.`:`Fail: ${pr} folds ${f}. Win: ${other} folds ${f}.`;
+  return `<div class="stack"><div class="center"><span class="stamp" style="font-size:28px;cursor:default">PROVE IT!</span></div>
+   ${header('Prove it',`${pr}${you(S.prover)}, go!`,'pink')}${chalCard(S.bet)}${timerHTML(me)}
+   <div class="center muted">${line}</div>
+   ${me?`<div class="row"><button class="btn" data-act="judge" data-ok="0" style="background:var(--pink);color:var(--cream)">Failed</button><button class="btn" data-act="judge" data-ok="1" style="background:var(--lime)">Did it!</button></div>
+   <div class="center small muted">${pr} and ${other} can both press these. The table judges. A tie goes to the player doing the challenge.</div>`:waitBox('to say how it went')}</div>`;
+};
+V.allIn = () => { const me=canAct(); return `<div class="stack">
+  ${header(`All In · ${S.qi+1} of ${S.q.length}`,`${nm(S.q[S.qi])}${you(S.q[S.qi])}, your go!`,'yellow')}${chalCard(S.bet)}${timerHTML(me)}
+  ${me?`<div class="row"><button class="btn" data-act="allin" data-ok="0" style="background:var(--pink);color:var(--cream)">Failed</button><button class="btn" data-act="allin" data-ok="1" style="background:var(--lime)">Passed</button></div>`:waitBox('to say how it went')}
+  ${S.qi>0?`<div class="card" style="background:#1A1020cc;color:var(--cream)">${S.q.slice(0,S.qi).map(id=>`<div style="display:flex;justify-content:space-between;font-weight:900"><span>${nm(id)}</span><span style="color:${S.passed[id]?COL.lime:COL.pink}">${S.passed[id]?'PASSED':'FAILED'}</span></div>`).join('')}</div>`:''}</div>`; };
+V.best = () => `<div class="stack">${header('Everyone failed','Who had the best attempt?','yellow')}
+  <div class="center muted">The table votes, ${nm(S.rival)} taps it in. That player is safe, everyone else folds.</div>
+  ${canAct()?S.q.map(id=>`<button class="btn" data-act="safe" data-id="${id}" style="background:var(--cream)">${nm(id)}</button>`).join(''):waitBox('to enter the vote')}</div>`;
+V.victim = () => `<div class="stack">${header('Jackpot! Full hand',`${nm(S.spinner)}${you(S.spinner)}, pick who folds`,'yellow')}
+  ${canAct()?alive().filter(p=>p.id!==S.spinner).map(p=>`<button class="btn" data-act="victim" data-id="${p.id}" style="background:var(--pink);color:var(--cream)">${esc(p.name)}</button>`).join(''):waitBox('to pick')}</div>`;
+V.result = () => {
+  const o=order(S.spinner,false); const next=esc(o[0]?.name ?? P(S.spinner)?.name ?? '');
+  return `<div class="stack res"><h2>${esc(S.result.h)}</h2><div class="card">${S.result.lines.map(l=>`<div style="font:700 21px var(--disp);margin:4px 0">${esc(l)}</div>`).join('')}</div>
+  <div class="center muted">Fold your fingers for real, too.</div>
+  ${canAct()?`<button class="btn" data-act="next" style="background:var(--lime)">Pass the pen to ${next}</button>`:waitBox('to pass the pen')}</div>`;
+};
+V.winner = () => { const w=alive()[0];
+  return `<div class="stack center" style="padding-top:30px"><div class="kicker" style="color:var(--yellow);font-size:16px">LAST FINGER STANDING</div>
+  <h1 class="winner">${w?esc(w.name):'Nobody?!'}</h1><div class="disp" style="font-size:48px;color:var(--lime);transform:rotate(-4deg)">WINS!</div>
+  ${w?`<div style="display:flex;justify-content:center">${fingers(w.f,S.startF,40)}</div>`:''}
+  ${S.result?`<div class="muted">${S.result.lines.map(esc).join('<br>')}</div>`:''}
+  ${isHost()?`<button class="btn" data-act="again" style="background:var(--lime)">Play again</button><button class="btn sm" data-act="end" style="background:var(--cream)">Back to the lobby</button>`:`<div class="wait">The host can start another game.</div>`}</div>`; };
+V.loading = () => `<div class="wait" style="padding-top:30vh">${connNote||'Connecting to the table…'}</div>`;
+
+// ===== Render =====
+const app=document.getElementById('app'), ov=document.getElementById('ov');
+let lastPhaseKey='';
+function render(spinning=false, penAt=S.pen){
+  stopTimer();
+  if(override && !actors().includes(override)) override=null;
+  const ph = spinning ? 'spin' : S.phase;
+  const inGame = ph!=='lobby' && ph!=='loading' && ph!=='home';
+  const focusId=document.activeElement?.id, typed=document.getElementById('joinname')?.value;
+  app.innerHTML = (inGame?`<div class="top">${isHost()?`<button class="icon" data-act="quit" aria-label="End game">✕</button>`:'<span></span>'}${S.stakes>1&&!(spinning&&S.phase==='spin')?pill(`×${S.stakes} stakes`,'yellow',14):'<span></span>'}<button class="icon" data-act="rules" aria-label="How to play">?</button></div>${connNote&&MODE!=='local'?`<div class="note small">${connNote}</div>`:''}${lives()}`:'') + (ph==='spin'?V.spin(penAt,spinning):V[ph]());
+  if(typed){ const j=document.getElementById('joinname'); if(j) j.value=typed; }
+  if(focusId) document.getElementById(focusId)?.focus();
+  if(!spinning && (ph==='prove'||ph==='allIn')) runTimer();
+  if(ph!==lastPhaseKey){ lastPhaseKey=ph; window.scrollTo({top:0}); }
+}
+function overlay(html){ ov.innerHTML = html?`<div class="ov" data-act="close">${html}</div>`:''; ov.querySelector('[data-focus]')?.focus(); }
+let toastT;
+function toast(t){ overlay(''); const d=document.createElement('div'); d.className='note'; d.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:20;background:#1A1020;max-width:90vw'; d.textContent=t; document.body.appendChild(d); clearTimeout(toastT); toastT=setTimeout(()=>d.remove(),3500); }
+const rulesHTML = () => `<div class="card" role="dialog" aria-label="How to play"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:26px">How to play</h2><button class="x" data-act="close" data-focus aria-label="Close">✕</button></div>
+ <h3>1. Spin</h3><p>The player whose turn it is spins the pen. The tip picks the challenge category. The tail points at a seat round the wheel: that player is your Rival.</p>
+ <h3>2. Pick</h3><p>Your Rival chooses the challenge from that category. Yes, the meanest one.</p>
+ <h3>3. Bet</h3><p>“I can name 5.” “Pfff, I can name 7.” Raise, or shout PROVE IT!</p>
+ <h3>4. Prove it</h3><p>Whoever made the last bet has to do it. Fail and fold a finger. Win and the other side folds one. Last finger standing wins.</p>
+ <h3>Double ${draftTag()}</h3><p>${RULES.double}</p><h3>All In ${draftTag()}</h3><p>${RULES.allIn}</p><h3>Jackpot ${draftTag()}</h3><p>${RULES.jackpot}</p>
+ <p class="small" style="opacity:.7">The three special segment rules and most challenges (marked DRAFT) are a draft and may change.</p>
+ <h3>The table judges</h3><p>A thumbs vote settles any argument. A tie goes to the player doing the challenge. Playing from different places? Get on a video call so everyone can watch.</p></div>`;
+const quitHTML = () => `<div class="card stack center" role="dialog" aria-label="End game"><h2 style="font-size:26px">End this game?</h2><p>Everyone goes back to the lobby.</p><div class="row"><button class="btn sm" data-act="close" data-focus style="background:var(--cream)">Keep playing</button><button class="btn sm" data-act="end" style="background:var(--pink);color:var(--cream)">End game</button></div></div>`;
+
+// ===== Timer (display runs on every device from the shared timer state) =====
+const tmSeen={};
+function stopTimer(){ if(T) clearInterval(T); T=null; }
+function runTimer(){
+  const t=S.tm; if(!t) return;
+  // Count from the start time the timer was saved with; if this device's clock is far off, count from when it first saw it.
+  if(t.run && !tmSeen[t.k]){ const lag=(Date.now()-t.at)/1000; tmSeen[t.k]=Date.now()-((lag>=0&&lag<t.rem+2)?lag*1000:0); }
+  const remNow=()=> t.run ? Math.max(0,t.rem-(Date.now()-tmSeen[t.k])/1000) : t.rem;
+  let lastSec=Math.ceil(remNow());
+  const draw=()=>{
+    const n=document.getElementById('tnum'), a=document.getElementById('arc'); if(!n){stopTimer();return;}
+    const r=remNow(), done=r<=0.001;
+    n.textContent = done?'TIME!':Math.ceil(r); n.style.fontSize=done?'42px':'';
+    a.setAttribute('stroke-dasharray',`${(r/t.total*100).toFixed(2)} 100`); a.setAttribute('stroke',r<=3?COL.pink:COL.lime);
+    const go=document.getElementById('tgo'), rs=document.getElementById('treset');
+    if(go){ go.textContent = t.run&&!done?'Pause':(done?'Start again':(t.rem<t.total?'Resume':'Start timer')); }
+    if(rs) rs.style.display = (!t.run && t.rem<t.total) || done ? '' : 'none';
+    const sec=Math.ceil(r); if(t.run && sec!==lastSec){ if(sec>0&&sec<=3) beep(880,.08); if(sec===0) beep(300,.6,'sawtooth',.12); lastSec=sec; }
+    if(done||!t.run) stopTimer();
+  };
+  draw(); if(t.run) T=setInterval(draw,100);
+}
+
+// ===== Events =====
+function act(a,el){
+  const d=el.dataset;
+  switch(a){
+    case 'rules': overlay(rulesHTML()); return;
+    case 'copy': { const i=document.getElementById('invite'); i.select(); (navigator.clipboard?.writeText(i.value)||Promise.reject()).then(()=>toast('Link copied'),()=>{ try{document.execCommand('copy');toast('Link copied')}catch(e){} }); return; }
+    case 'switch': if(MODE==='local'){ startHost(); } else { if(PEER) PEER.destroy(); PEER=null; conns.clear(); try{localStorage.removeItem('pr.host')}catch(e){} history.replaceState(null,'',location.pathname+location.search); startLocal(); } return;
+    case 'host': startHost(); return;
+    case 'local': startLocal(); return;
+    case 'close': overlay(''); return;
+    case 'quit': overlay(quitHTML()); return;
+    case 'tab': browse=d.c; render(); return;
+    case 'dec': pend--; sfx.tap(); render(); return;
+    case 'inc': pend++; sfx.tap(); render(); return;
+    case 'override': override=actors().filter(Boolean)[0]; render(); return;
+    case 'fmin': send({a:'fingers',n:S.fingers-1}); return;
+    case 'fplus': send({a:'fingers',n:S.fingers+1}); return;
+    case 'mv': send({a:'move',id:d.id,d:+d.d}); return;
+    case 'leave': send({a:'leave',id:d.id}); return;
+    case 'start': send({a:'start'}); return;
+    case 'end': overlay(''); send({a:'end'}); return;
+    case 'again': send({a:'again'}); return;
+    case 'spin': if(performance.now()<animUntil) return; send({a:'spin'}); return;
+    case 'choose': send({a:'choose',c:d.c,i:+d.i}); return;
+    case 'surprise': send({a:'choose',c:d.c,i:-1}); return;
+    case 'bet': send({a:'bet',n:pend}); return;
+    case 'prove': send({a:'prove'}); return;
+    case 'tgo': send({a:'tgo'}); return;
+    case 'treset': send({a:'treset'}); return;
+    case 'judge': send({a:'judge',ok:d.ok==='1'}); return;
+    case 'allin': send({a:'allin',ok:d.ok==='1'}); return;
+    case 'safe': send({a:'safe',id:d.id}); return;
+    case 'victim': send({a:'victim',id:d.id}); return;
+    case 'next': send({a:'next'}); return;
+  }
+}
+document.addEventListener('click',e=>{ const el=e.target.closest('[data-act]'); if(!el||el.disabled) return; if(el.dataset.act==='close'&&el.classList.contains('ov')&&el!==e.target) return; act(el.dataset.act,el); });
+document.addEventListener('submit',e=>{ if(e.target.id!=='joinform') return; e.preventDefault(); const i=document.getElementById('joinname'); const name=i.value.trim(); if(!name) return; i.value=''; send({a:'join',name}); try{localStorage.setItem('pr.myname',name)}catch(_){} });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&ov.innerHTML){ overlay(''); return; }
+  if(e.target.matches('input,select,textarea')) return;
+  if(S.phase==='spin'&&!ov.innerHTML&&canAct()&&(e.key===' '||e.key==='Enter')&&!(e.target.tagName==='BUTTON'&&e.target.id!=='spinbtn')){ e.preventDefault(); act('spin',document.body); }
+});
+
+// ===== Boot =====
+const PS=(()=>{ const q=new URLSearchParams(location.search).get('ps'); if(!q) return {}; const [host,port]=q.split(':'); return {host,port:+port||9000,path:'/',secure:false}; })();
+function newCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<5;i++) c+=a[Math.floor(Math.random()*a.length)]; return c; }
+const peerId = code => 'penroulette-noct-'+code.toLowerCase();
+function inviteLink(){ return location.origin+location.pathname+location.search+'#'+CODE; }
+function myId(){ try{ let id=localStorage.getItem('pr.me'); if(!id){ id='u'+Math.random().toString(36).slice(2,11); localStorage.setItem('pr.me',id); } return id; }catch(e){ return 'u'+Math.random().toString(36).slice(2,11); } }
+V.home = () => `<div class="stack">
+  <div class="logo"><div class="kicker" style="color:var(--yellow)">NOCTAURUM · A NIGHT CARNIVAL PARTY GAME</div><h1>PEN<br>ROULETTE</h1>
+   <div style="display:flex;justify-content:center;margin-top:12px;flex-wrap:wrap;gap:8px">${pill('Spin it','pink')}${pill('Bet it','cyan')}${pill('Prove it!','lime')}</div></div>
+  <button class="btn" data-act="host" style="background:var(--lime);font-size:26px">Host an online game</button>
+  <div class="center small muted">You get a link to send. Friends join from their own phones or computers. No accounts.</div>
+  <button class="btn sm" data-act="local" style="background:var(--cyan)">Play on one screen</button>
+  <button class="btn sm" data-act="rules" style="background:transparent;color:var(--cream);border-color:var(--cream);box-shadow:none">How to play</button></div>`;
+function startLocal(){
+  MODE='local'; ME='local'; connNote=''; CODE='';
+  let d=null; try{ d=JSON.parse(localStorage.getItem('pr.local')); }catch(e){}
+  S = (d && d.players && d.phase) ? d : freshTable();
+  for(const p of S.players) p.by='local';
+  render();
+}
+function startHost(resume){
+  MODE='host'; ME=myId(); connNote='Opening the table…';
+  if(resume){ CODE=resume.code; S=resume.S; if(S.spin) shownSpin=S.spin.id; }
+  else { CODE=newCode(); const keep=S.players.length&&S.phase==='lobby'?S.players:[]; S=freshTable(); S.players=keep.map(p=>({...p,by:ME})); }
+  history.replaceState(null,'',location.pathname+location.search);
+  online=new Set([ME]); render();
+  if(PEER) PEER.destroy();
+  const p=PEER=new Peer(peerId(CODE),{...PS,debug:0});
+  p.on('open',()=>{ connNote=''; commit(); render(); });
+  p.on('connection',c=>{
+    c.on('open',()=>{ conns.set(c,null); try{c.send({t:'state',s:S})}catch(e){} });
+    c.on('data',d=>{ if(!d||typeof d!=='object') return;
+      if(d.t==='hello'&&typeof d.by==='string'){ conns.set(c,d.by.slice(0,40)); try{c.send({t:'state',s:S})}catch(e){} sendOnline(); }
+      if(d.t==='act'){ const by=conns.get(c); if(by) hostAct(d.m,by); } });
+    const gone=()=>{ conns.delete(c); sendOnline(); };
+    c.on('close',gone); c.on('error',gone);
+  });
+  p.on('error',e=>{
+    if(e.type==='unavailable-id'){ if(resume){ connNote='This game is already open in another tab or window. Use that one.'; } else { startHost(); return; } }
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'){ connNote='Lost the connection to the matchmaking server. Reconnecting…'; setTimeout(()=>{ if(PEER===p&&p.disconnected&&!p.destroyed) p.reconnect(); },3000); }
+    else connNote='Connection problem: '+e.type;
+    render();
+  });
+  p.on('disconnected',()=>{ setTimeout(()=>{ if(PEER===p&&p.disconnected&&!p.destroyed) p.reconnect(); },2000); });
+}
+function startClient(code){
+  MODE='client'; ME=myId(); CODE=code; S=freshTable(); S.phase='loading'; connNote='Connecting to '+code+'…'; render();
+  const p=PEER=new Peer({...PS,debug:0});
+  let tries=0;
+  const dial=()=>{
+    const c=p.connect(peerId(code),{reliable:true});
+    let opened=false;
+    const t=setTimeout(()=>{ if(!opened){ try{c.close()}catch(e){} retry('Can’t reach the game '+code+'. Is the host’s page still open?'); } },12000);
+    c.on('open',()=>{ opened=true; clearTimeout(t); tries=0; HOSTCONN=c; linked=true; connNote=''; c.send({t:'hello',by:ME}); });
+    c.on('data',d=>{ if(!d||typeof d!=='object') return;
+      if(d.t==='state'&&d.s&&Array.isArray(d.s.players)){ const st=d.s; if(st.gid===S.gid && st.v<S.v && S.phase!=='loading') return; if(S.phase==='loading'&&st.spin) shownSpin=st.spin.id; show(st); }
+      if(d.t==='online'&&Array.isArray(d.ids)){ online=new Set(d.ids); if(S.phase==='lobby') render(); } });
+    c.on('close',()=>{ if(HOSTCONN===c){ HOSTCONN=null; linked=false; retry('Lost the host. Reconnecting…'); } });
+    c.on('error',()=>{});
+  };
+  const retry=(msg)=>{ connNote=msg; render(); tries++; setTimeout(()=>{ if(p.destroyed) return; if(p.disconnected) p.reconnect(); dial(); }, Math.min(2000*tries,10000)); };
+  p.on('open',dial);
+  p.on('error',e=>{ if(e.type==='peer-unavailable'){ retry('Can’t find the game '+code+'. Check the link, or ask the host to open their page.'); } else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){ connNote='Can’t reach the matchmaking server. Retrying…'; render(); setTimeout(()=>{ if(!p.destroyed&&p.disconnected) p.reconnect(); },3000); } });
+  p.on('disconnected',()=>{ setTimeout(()=>{ if(!p.destroyed&&p.disconnected) p.reconnect(); },2000); });
+  setTimeout(()=>{ const j=document.getElementById('joinname'); try{ const n=localStorage.getItem('pr.myname'); if(j&&n&&!j.value&&!S.players.some(p=>p.by===ME)) j.value=n; }catch(_){} },1500);
+}
+function boot(){
+  const code=(location.hash||'').replace('#','').trim().toUpperCase();
+  if(/^[A-Z0-9]{4,8}$/.test(code)){ startClient(code); return; }
+  let h=null; try{ h=JSON.parse(localStorage.getItem('pr.host')); }catch(e){}
+  if(h&&h.code&&h.S&&h.S.phase&&h.S.phase!=='lobby'||(h&&h.S&&h.S.players&&h.S.players.length)){ startHost(h); return; }
+  S.phase='home'; render();
+}
+window.addEventListener('hashchange',()=>location.reload());
+if(window.Peer) boot(); else { S.phase='home'; connNote=''; render(); document.getElementById('app').insertAdjacentHTML('afterbegin','<div class="note">Online play couldn’t load. You can still play on one screen.</div>'); }
+}
+</script>
+</body>
+</html>
